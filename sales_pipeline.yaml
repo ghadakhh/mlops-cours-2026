@@ -1,0 +1,531 @@
+# PIPELINE DEFINITION
+# Name: sales-forecasting-pipeline
+# Description: Pipeline MLOps de validation, préparation, entraînement, évaluation et enregistrement du modèle de ventes.
+# Inputs:
+#    learning_rate: float [Default: 0.1]
+#    max_depth: int [Default: 2.0]
+#    model_name: str [Default: 'gradient_boost']
+#    n_estimators: int [Default: 50.0]
+#    r2_threshold: float [Default: 0.7]
+components:
+  comp-evaluate-model:
+    executorLabel: exec-evaluate-model
+    inputDefinitions:
+      artifacts:
+        metrics_input:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+      parameters:
+        r2_threshold:
+          defaultValue: 0.7
+          isOptional: true
+          parameterType: NUMBER_DOUBLE
+    outputDefinitions:
+      artifacts:
+        evaluation_report:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+        metrics_output:
+          artifactType:
+            schemaTitle: system.Metrics
+            schemaVersion: 0.0.1
+  comp-prepare-data:
+    executorLabel: exec-prepare-data
+    outputDefinitions:
+      artifacts:
+        X_test:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        X_train:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        y_test:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        y_train:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-register-model:
+    executorLabel: exec-register-model
+    inputDefinitions:
+      artifacts:
+        evaluation_report:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+        run_info_input:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        model_version_output:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+  comp-train-model:
+    executorLabel: exec-train-model
+    inputDefinitions:
+      artifacts:
+        X_test:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        X_train:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        y_test:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        y_train:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        learning_rate:
+          defaultValue: 0.1
+          isOptional: true
+          parameterType: NUMBER_DOUBLE
+        max_depth:
+          defaultValue: 2.0
+          isOptional: true
+          parameterType: NUMBER_INTEGER
+        model_name:
+          defaultValue: gradient_boost
+          isOptional: true
+          parameterType: STRING
+        n_estimators:
+          defaultValue: 50.0
+          isOptional: true
+          parameterType: NUMBER_INTEGER
+    outputDefinitions:
+      artifacts:
+        metrics_output:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+        run_info_output:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+  comp-validate-data:
+    executorLabel: exec-validate-data
+    outputDefinitions:
+      artifacts:
+        report:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+deploymentSpec:
+  executors:
+    exec-evaluate-model:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - evaluate_model
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.17.3'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef evaluate_model(\n    metrics_input: Input[Artifact],\n    evaluation_report:\
+          \ Output[Artifact],\n    metrics_output: Output[Metrics],\n    r2_threshold:\
+          \ float = 0.7,\n):\n    import json\n    import math\n    from pathlib import\
+          \ Path\n\n    with open(metrics_input.path, \"r\") as f:\n        results\
+          \ = json.load(f)\n\n    required = [\"MAE\", \"RMSE\", \"R2\"]\n\n    for\
+          \ name in required:\n        if name not in results:\n            raise\
+          \ ValueError(f\"M\xE9trique manquante : {name}\")\n\n        value = float(results[name])\n\
+          \n        if not math.isfinite(value):\n            raise ValueError(f\"\
+          M\xE9trique invalide : {name}\")\n\n        metrics_output.log_metric(name,\
+          \ value)\n\n    passed = float(results[\"R2\"]) >= r2_threshold\n\n    evaluation\
+          \ = {\n        \"metrics\": results,\n        \"r2_threshold\": r2_threshold,\n\
+          \        \"promotion_approved\": passed,\n    }\n\n    Path(evaluation_report.path).parent.mkdir(\n\
+          \        parents=True,\n        exist_ok=True,\n    )\n\n    with open(evaluation_report.path,\
+          \ \"w\") as f:\n        json.dump(evaluation, f, indent=4)\n\n    print(\"\
+          R\xE9sultats de l'\xE9valuation :\", results)\n    print(\"Promotion approuv\xE9\
+          e :\", passed)\n\n"
+        image: localhost:5001/sales-pipeline:1.0.0
+        resources:
+          cpuLimit: 0.5
+          cpuRequest: 0.25
+          memoryLimit: 1.073741824
+          memoryRequest: 0.536870912
+          resourceCpuLimit: 500m
+          resourceCpuRequest: 250m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 512Mi
+    exec-prepare-data:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - prepare_data
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.17.3'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef prepare_data(\n    X_train: Output[Dataset],\n    X_test: Output[Dataset],\n\
+          \    y_train: Output[Dataset],\n    y_test: Output[Dataset],\n):\n    import\
+          \ shutil\n    import subprocess\n    from pathlib import Path\n\n    work\
+          \ = Path(\"/tmp/prepare-work\")\n    work.mkdir(parents=True, exist_ok=True)\n\
+          \n    shutil.copytree(\"/app/src\", work / \"src\", dirs_exist_ok=True)\n\
+          \n    data_path = work / \"data/raw/Sales_MLOps_Synthetic_2020_2022.xlsx\"\
+          \n    data_path.parent.mkdir(parents=True, exist_ok=True)\n\n    shutil.copyfile(\n\
+          \        \"/app/data/raw/Sales_MLOps_Synthetic_2020_2022.xlsx\",\n     \
+          \   data_path,\n    )\n\n    subprocess.run(\n        [\"python\", \"-m\"\
+          , \"src.prepare\"],\n        cwd=work,\n        check=True,\n    )\n\n \
+          \   processed = work / \"data/processed\"\n\n    for source, output in [\n\
+          \        (\"X_train.parquet\", X_train),\n        (\"X_test.parquet\", X_test),\n\
+          \        (\"y_train.parquet\", y_train),\n        (\"y_test.parquet\", y_test),\n\
+          \    ]:\n        Path(output.path).parent.mkdir(parents=True, exist_ok=True)\n\
+          \        shutil.copyfile(processed / source, output.path)\n\n"
+        image: localhost:5001/sales-pipeline:1.0.0
+        resources:
+          cpuLimit: 1.0
+          cpuRequest: 0.5
+          memoryLimit: 2.147483648
+          memoryRequest: 1.073741824
+          resourceCpuLimit: '1'
+          resourceCpuRequest: 500m
+          resourceMemoryLimit: 2Gi
+          resourceMemoryRequest: 1Gi
+    exec-register-model:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - register_model
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.17.3'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef register_model(\n    run_info_input: Input[Artifact],\n    evaluation_report:\
+          \ Input[Artifact],\n    model_version_output: Output[Artifact],\n):\n  \
+          \  import json\n    import os\n    import mlflow\n    from mlflow import\
+          \ MlflowClient\n    from pathlib import Path\n\n    mlflow_uri = \"http://mlflow.mlflow.svc.cluster.local:5000\"\
+          \n\n    os.environ[\"MLFLOW_TRACKING_URI\"] = mlflow_uri\n\n    client =\
+          \ MlflowClient(tracking_uri=mlflow_uri)\n\n    with open(run_info_input.path,\
+          \ \"r\") as f:\n        run_info = json.load(f)\n\n    with open(evaluation_report.path,\
+          \ \"r\") as f:\n        evaluation = json.load(f)\n\n    run_id = run_info[\"\
+          run_id\"]\n    model_name = \"sales-forecasting-model\"\n\n    # Identifier\
+          \ le run provenant de Kubeflow\n    client.set_tag(run_id, \"launched_by\"\
+          , \"kfp\")\n\n    # Enregistrer le mod\xE8le dans MLflow Model Registry\n\
+          \    model_uri = f\"runs:/{run_id}/sales_model\"\n\n    registered_model\
+          \ = mlflow.register_model(\n        model_uri=model_uri,\n        name=model_name,\n\
+          \    )\n\n    version = str(registered_model.version)\n\n    # Alias challenger\
+          \ : nouvelle version\n    client.set_registered_model_alias(\n        model_name,\n\
+          \        \"challenger\",\n        version,\n    )\n\n    # Alias champion\
+          \ si le R2 atteint le seuil\n    if evaluation[\"promotion_approved\"]:\n\
+          \        client.set_registered_model_alias(\n            model_name,\n \
+          \           \"champion\",\n            version,\n        )\n        print(f\"\
+          Version {version} promue champion.\")\n    else:\n        print(\"Mod\xE8\
+          le non promu : le seuil R2 n'est pas atteint.\")\n\n    output = {\n   \
+          \     \"model_name\": model_name,\n        \"version\": version,\n     \
+          \   \"run_id\": run_id,\n        \"promotion_approved\": evaluation[\"promotion_approved\"\
+          ],\n    }\n\n    Path(model_version_output.path).parent.mkdir(\n       \
+          \ parents=True,\n        exist_ok=True,\n    )\n\n    with open(model_version_output.path,\
+          \ \"w\") as f:\n        json.dump(output, f, indent=4)\n\n    print(f\"\
+          Mod\xE8le enregistr\xE9 : {model_name}\")\n    print(f\"Version : {version}\"\
+          )\n\n"
+        image: localhost:5001/sales-pipeline:1.0.0
+        resources:
+          cpuLimit: 0.5
+          cpuRequest: 0.25
+          memoryLimit: 1.073741824
+          memoryRequest: 0.536870912
+          resourceCpuLimit: 500m
+          resourceCpuRequest: 250m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 512Mi
+    exec-train-model:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - train_model
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.17.3'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef train_model(\n    X_train: Input[Dataset],\n    X_test: Input[Dataset],\n\
+          \    y_train: Input[Dataset],\n    y_test: Input[Dataset],\n    metrics_output:\
+          \ Output[Artifact],\n    run_info_output: Output[Artifact],\n    model_name:\
+          \ str = \"gradient_boost\",\n    n_estimators: int = 50,\n    max_depth:\
+          \ int = 2,\n    learning_rate: float = 0.1,\n):\n    import shutil\n   \
+          \ import subprocess\n    import os\n    from pathlib import Path\n\n   \
+          \ work = Path(\"/tmp/train-work\")\n    work.mkdir(parents=True, exist_ok=True)\n\
+          \n    shutil.copytree(\"/app/src\", work / \"src\", dirs_exist_ok=True)\n\
+          \    shutil.copy(\"/app/params.yaml\", work / \"params.yaml\")\n\n    processed\
+          \ = work / \"data/processed\"\n    processed.mkdir(parents=True, exist_ok=True)\n\
+          \n    for artifact, filename in [\n        (X_train, \"X_train.parquet\"\
+          ),\n        (X_test, \"X_test.parquet\"),\n        (y_train, \"y_train.parquet\"\
+          ),\n        (y_test, \"y_test.parquet\"),\n    ]:\n        shutil.copyfile(artifact.path,\
+          \ processed / filename)\n\n    os.environ[\"MLFLOW_TRACKING_URI\"] = (\n\
+          \        \"http://mlflow.mlflow.svc.cluster.local:5000\"\n    )\n\n    subprocess.run(\n\
+          \        [\n            \"python\", \"-m\", \"src.train\",\n           \
+          \ \"--model\", model_name,\n            \"--n_estimators\", str(n_estimators),\n\
+          \            \"--max_depth\", str(max_depth),\n            \"--learning_rate\"\
+          , str(learning_rate),\n        ],\n        cwd=work,\n        check=True,\n\
+          \        env=os.environ.copy(),\n    )\n\n    metrics_file = work / \"reports/metrics.json\"\
+          \n    run_info_file = work / \"reports/mlflow_run.json\"\n\n    Path(metrics_output.path).parent.mkdir(parents=True,\
+          \ exist_ok=True)\n    Path(run_info_output.path).parent.mkdir(parents=True,\
+          \ exist_ok=True)\n\n    shutil.copyfile(metrics_file, metrics_output.path)\n\
+          \    shutil.copyfile(run_info_file, run_info_output.path)\n\n"
+        image: localhost:5001/sales-pipeline:1.0.0
+        resources:
+          cpuLimit: 1.0
+          cpuRequest: 0.5
+          memoryLimit: 2.147483648
+          memoryRequest: 1.073741824
+          resourceCpuLimit: '1'
+          resourceCpuRequest: 500m
+          resourceMemoryLimit: 2Gi
+          resourceMemoryRequest: 1Gi
+    exec-validate-data:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - validate_data
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.17.3'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef validate_data(\n    report: Output[Artifact],\n):\n    import\
+          \ shutil\n    import subprocess\n    from pathlib import Path\n\n    work\
+          \ = Path(\"/tmp/validation-work\")\n    work.mkdir(parents=True, exist_ok=True)\n\
+          \n    shutil.copytree(\"/app/src\", work / \"src\", dirs_exist_ok=True)\n\
+          \n    data_path = work / \"data/raw/Sales_MLOps_Synthetic_2020_2022.xlsx\"\
+          \n    data_path.parent.mkdir(parents=True, exist_ok=True)\n\n    shutil.copyfile(\n\
+          \        \"/app/data/raw/Sales_MLOps_Synthetic_2020_2022.xlsx\",\n     \
+          \   data_path,\n    )\n\n    subprocess.run(\n        [\"python\", \"-m\"\
+          , \"src.validate_data\"],\n        cwd=work,\n        check=True,\n    )\n\
+          \n    validation_report = work / \"reports/validation.json\"\n\n    Path(report.path).parent.mkdir(parents=True,\
+          \ exist_ok=True)\n    shutil.copyfile(validation_report, report.path)\n\n"
+        image: localhost:5001/sales-pipeline:1.0.0
+        resources:
+          cpuLimit: 0.5
+          cpuRequest: 0.25
+          memoryLimit: 1.073741824
+          memoryRequest: 0.536870912
+          resourceCpuLimit: 500m
+          resourceCpuRequest: 250m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 512Mi
+pipelineInfo:
+  description: "Pipeline MLOps de validation, pr\xE9paration, entra\xEEnement, \xE9\
+    valuation et enregistrement du mod\xE8le de ventes."
+  name: sales-forecasting-pipeline
+root:
+  dag:
+    tasks:
+      evaluate-model:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-evaluate-model
+        dependentTasks:
+        - train-model
+        inputs:
+          artifacts:
+            metrics_input:
+              taskOutputArtifact:
+                outputArtifactKey: metrics_output
+                producerTask: train-model
+          parameters:
+            r2_threshold:
+              componentInputParameter: r2_threshold
+        taskInfo:
+          name: evaluate-model
+      prepare-data:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-prepare-data
+        dependentTasks:
+        - validate-data
+        retryPolicy:
+          backoffDuration: 30s
+          backoffFactor: 2.0
+          backoffMaxDuration: 120s
+          maxRetryCount: 2
+        taskInfo:
+          name: prepare-data
+      register-model:
+        cachingOptions: {}
+        componentRef:
+          name: comp-register-model
+        dependentTasks:
+        - evaluate-model
+        - train-model
+        inputs:
+          artifacts:
+            evaluation_report:
+              taskOutputArtifact:
+                outputArtifactKey: evaluation_report
+                producerTask: evaluate-model
+            run_info_input:
+              taskOutputArtifact:
+                outputArtifactKey: run_info_output
+                producerTask: train-model
+        taskInfo:
+          name: register-model
+      train-model:
+        cachingOptions: {}
+        componentRef:
+          name: comp-train-model
+        dependentTasks:
+        - prepare-data
+        inputs:
+          artifacts:
+            X_test:
+              taskOutputArtifact:
+                outputArtifactKey: X_test
+                producerTask: prepare-data
+            X_train:
+              taskOutputArtifact:
+                outputArtifactKey: X_train
+                producerTask: prepare-data
+            y_test:
+              taskOutputArtifact:
+                outputArtifactKey: y_test
+                producerTask: prepare-data
+            y_train:
+              taskOutputArtifact:
+                outputArtifactKey: y_train
+                producerTask: prepare-data
+          parameters:
+            learning_rate:
+              componentInputParameter: learning_rate
+            max_depth:
+              componentInputParameter: max_depth
+            model_name:
+              componentInputParameter: model_name
+            n_estimators:
+              componentInputParameter: n_estimators
+        taskInfo:
+          name: train-model
+      validate-data:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-validate-data
+        retryPolicy:
+          backoffDuration: 30s
+          backoffFactor: 2.0
+          backoffMaxDuration: 120s
+          maxRetryCount: 2
+        taskInfo:
+          name: validate-data
+  inputDefinitions:
+    parameters:
+      learning_rate:
+        defaultValue: 0.1
+        isOptional: true
+        parameterType: NUMBER_DOUBLE
+      max_depth:
+        defaultValue: 2.0
+        isOptional: true
+        parameterType: NUMBER_INTEGER
+      model_name:
+        defaultValue: gradient_boost
+        isOptional: true
+        parameterType: STRING
+      n_estimators:
+        defaultValue: 50.0
+        isOptional: true
+        parameterType: NUMBER_INTEGER
+      r2_threshold:
+        defaultValue: 0.7
+        isOptional: true
+        parameterType: NUMBER_DOUBLE
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.17.3

@@ -1,0 +1,25 @@
+x-cours-mlops: &cours-mlops
+  environment:
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW_CONN_KUBERNETES_DEFAULT: >-
+      {"conn_type":"kubernetes","extra":{"kube_config_path":"/opt/airflow/kube/config"}}
+  volumes:
+    - ../../dags:/opt/airflow/dags
+    - ./kubeconfig:/opt/airflow/kube/config:ro
+
+services:
+  airflow-apiserver:
+    <<: *cours-mlops
+    ports: !override
+      - "8081:8080"
+
+  airflow-scheduler: *cours-mlops
+  airflow-dag-processor: *cours-mlops
+  airflow-worker: *cours-mlops
+  airflow-triggerer: *cours-mlops
+  airflow-cli: *cours-mlops
+
+networks:
+  default:
+    name: kind
+    external: true

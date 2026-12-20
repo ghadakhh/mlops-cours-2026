@@ -1,6 +1,7 @@
 
 import argparse
 import json
+import os
 import pandas as pd
 import mlflow
 import mlflow.sklearn
@@ -57,10 +58,12 @@ def main():
         )
 
     # Configuration MLflow
-    mlflow.set_tracking_uri("http://localhost:5000")
+    mlflow.set_tracking_uri(
+        os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+    )
     mlflow.set_experiment("sales-forecasting")
 
-    with mlflow.start_run(run_name=args.model):
+    with mlflow.start_run(run_name=args.model) as run:
 
         # Entraîner le modèle
         model.fit(X_train, y_train)
@@ -96,8 +99,13 @@ def main():
             skops_trusted_types=["sklearn.tree._tree.Tree"]
         )
 
+        # Sauvegarder le run_id MLflow
+        with open(REPORTS / "mlflow_run.json", "w") as f:
+            json.dump({"run_id": run.info.run_id}, f, indent=4)
+
         print(f"Modèle : {args.model}")
         print(f"Métriques : {metrics}")
+        print(f"MLflow Run ID : {run.info.run_id}")
 
 
 if __name__ == "__main__":

@@ -19,3 +19,9 @@ mlflow.db
 .idea/
 
 .env
+
+# Airflow local configuration and credentials
+infra/airflow/.env
+infra/airflow/kubeconfig
+infra/airflow/config/airflow.cfg
+infra/airflow/logs/

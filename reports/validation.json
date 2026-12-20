@@ -1,0 +1,18 @@
+{
+    "success": true,
+    "rows": 285223,
+    "columns": 16,
+    "n_checks": 8,
+    "n_failed": 0,
+    "failed": [],
+    "checks": {
+        "fichier_existant": true,
+        "table_non_vide": true,
+        "colonnes_requises_presentes": true,
+        "dates_sans_valeurs_manquantes": true,
+        "ventes_sans_valeurs_manquantes": true,
+        "dates_valides": true,
+        "ventes_numeriques": true,
+        "ventes_non_negatives": true
+    }
+}
