@@ -1,0 +1,8 @@
+pandas
+numpy
+pyarrow
+openpyxl
+scikit-learn
+mlflow
+kfp
+boto3
