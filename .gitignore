@@ -64,3 +64,8 @@ rag/docs/*.pdf
 # --- Cours : PDF générés (make pdf) ---
 dist/
 sales_pipeline.yaml
+
+# --- Lab 3 : artefacts locaux générés ---
+/data/processed/
+/models/
+gx/**/.ge_store_backend_id

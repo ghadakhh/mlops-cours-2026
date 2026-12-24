@@ -1,0 +1,108 @@
+name: sales-forecasting-synthetic
+description: 'Dataset synthétique de transactions commerciales couvrant la période
+  2020-2022.
+
+  '
+source:
+  path: data/raw/Sales_MLOps_Synthetic_2020_2022.xlsx
+  format: xlsx
+target:
+  column: Daily_Sales
+  problem_type: regression
+schema:
+  required_columns:
+  - Order ID
+  - Product
+  - Quantity Ordered
+  - Price Each
+  - Order Date
+  - Purchase Address
+  - Revenue
+  - City
+  - State
+  - Hour
+  - Day
+  - Weekday
+  - Month
+  - Year
+  - Is_Weekend
+  - Daily_Sales
+  column_types:
+    Order ID: string
+    Product: string
+    Quantity Ordered: integer
+    Price Each: number
+    Order Date: datetime
+    Purchase Address: string
+    Revenue: number
+    City: string
+    State: string
+    Hour: integer
+    Day: integer
+    Weekday: string
+    Month: integer
+    Year: integer
+    Is_Weekend: boolean
+    Daily_Sales: number
+  not_null_columns:
+  - Order ID
+  - Product
+  - Quantity Ordered
+  - Price Each
+  - Order Date
+  - Purchase Address
+  - Revenue
+  - City
+  - State
+  - Hour
+  - Day
+  - Weekday
+  - Month
+  - Year
+  - Is_Weekend
+  - Daily_Sales
+  unique_columns:
+  - Order ID
+  numeric_constraints:
+    Quantity Ordered:
+      min: 1
+    Price Each:
+      min: 0
+    Revenue:
+      min: 0
+    Daily_Sales:
+      min: 0
+    Hour:
+      min: 0
+      max: 23
+    Day:
+      min: 1
+      max: 31
+    Month:
+      min: 1
+      max: 12
+  allowed_values_columns:
+  - Product
+  - City
+  - State
+  - Weekday
+business_rules:
+  revenue_equals_quantity_times_price:
+    tolerance: 0.01
+  daily_sales_equals_daily_revenue_sum:
+    tolerance: 0.01
+  daily_sales_constant_per_day: true
+  calendar_fields_match_order_date: true
+model:
+  target: Daily_Sales
+  features:
+  - Year
+  - Month
+  - Day
+  - Weekday
+  - DayOfYear
+  - Is_Weekend
+  - Trend
+  temporal_split:
+    train_before: '2022-01-01'
+    test_from: '2022-01-01'

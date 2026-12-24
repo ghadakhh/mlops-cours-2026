@@ -1,0 +1,7 @@
+# Tests comportementaux adaptés à la prédiction des ventes
+prediction:
+  min_value: 0
+  require_finite: true
+
+reproducibility:
+  tolerance: 0.000001

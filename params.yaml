@@ -3,3 +3,10 @@ train:
   n_estimators: 50
   max_depth: 2
   learning_rate: 0.1
+
+# Lab 3 - Detection du Data Drift
+drift:
+  ks_alpha: 0.05
+  psi_threshold: 0.25
+  drift_share: 0.10
+  fail_on_drift: false

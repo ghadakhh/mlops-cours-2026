@@ -5,6 +5,7 @@ import os
 import pandas as pd
 import mlflow
 import mlflow.sklearn
+import joblib
 
 from pathlib import Path
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
@@ -91,6 +92,11 @@ def main():
 
         with open(REPORTS / "metrics.json", "w") as f:
             json.dump(metrics, f, indent=4)
+
+        # Sauvegarder le modèle localement pour le gate validate_model
+        MODEL_DIR = Path("models")
+        MODEL_DIR.mkdir(parents=True, exist_ok=True)
+        joblib.dump(model, MODEL_DIR / "sales_model.joblib")
 
         # Enregistrer le modèle dans MLflow
         mlflow.sklearn.log_model(
