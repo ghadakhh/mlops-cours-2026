@@ -1,0 +1,9 @@
+{
+    "success": true,
+    "rows": 285223,
+    "columns": 16,
+    "total_expectations": 46,
+    "passed": 46,
+    "failed": 0,
+    "failed_expectations": []
+}

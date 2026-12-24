@@ -1,0 +1,22 @@
+{
+  "data": {
+    "asset": {
+      "id": "6b255c93-3710-4d4a-b274-748a14b59a59",
+      "name": "sales_dataframe"
+    },
+    "batch_definition": {
+      "id": "232cb719-a17f-454b-962e-519fae7ad353",
+      "name": "sales_full"
+    },
+    "datasource": {
+      "id": "fe8e0421-7279-474f-8056-0fcf55d27176",
+      "name": "sales_pandas"
+    }
+  },
+  "id": "95339840-058a-46e1-8a27-693453e28409",
+  "name": "sales_contract_validation",
+  "suite": {
+    "id": "d009f7b8-cdf2-4b1a-9004-96ae50a409ac",
+    "name": "sales_contract"
+  }
+}

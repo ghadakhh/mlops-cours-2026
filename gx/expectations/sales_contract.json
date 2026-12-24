@@ -1,0 +1,572 @@
+{
+  "expectations": [
+    {
+      "id": "27586a72-975a-499c-bfa7-ca1e4079af04",
+      "kwargs": {
+        "column_set": [
+          "Order ID",
+          "Product",
+          "Quantity Ordered",
+          "Price Each",
+          "Order Date",
+          "Purchase Address",
+          "Revenue",
+          "City",
+          "State",
+          "Hour",
+          "Day",
+          "Weekday",
+          "Month",
+          "Year",
+          "Is_Weekend",
+          "Daily_Sales"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_table_columns_to_match_set"
+    },
+    {
+      "id": "c95c5261-5837-4074-8b6e-8675ac78d0c6",
+      "kwargs": {
+        "min_value": 1
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_table_row_count_to_be_between"
+    },
+    {
+      "id": "52ad5f00-56b4-43fe-a9c7-48cf7d008885",
+      "kwargs": {
+        "column": "Order ID"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "644be417-ae50-448e-b296-8460ad58b588",
+      "kwargs": {
+        "column": "Product"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "7ceaa28f-7572-49a0-8399-9137a2df7bdf",
+      "kwargs": {
+        "column": "Quantity Ordered"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "6668ace7-43e7-4de1-97b9-e4a00895f1e6",
+      "kwargs": {
+        "column": "Price Each"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "1cff31ec-0244-455e-b9ef-b959d45448b8",
+      "kwargs": {
+        "column": "Order Date"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "42573f77-49a0-4f57-8b86-84e3c591b23c",
+      "kwargs": {
+        "column": "Purchase Address"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "96715dca-0574-4fa6-a270-26b9c1a6b4a3",
+      "kwargs": {
+        "column": "Revenue"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "25c6c00f-9392-4bd7-8b56-6688260a5cde",
+      "kwargs": {
+        "column": "City"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "925e2781-c284-46f7-b923-8a555ab241d9",
+      "kwargs": {
+        "column": "State"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "b8eefaeb-7248-48a3-bcac-a3034d8a2b8b",
+      "kwargs": {
+        "column": "Hour"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "6e27ccd8-b2d8-4a89-a177-2027f4b984cd",
+      "kwargs": {
+        "column": "Day"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "a6f81c28-4a3b-45af-977a-ba204682170a",
+      "kwargs": {
+        "column": "Weekday"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "9bafe932-d374-412d-9a2a-cf7bbe42b369",
+      "kwargs": {
+        "column": "Month"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "ff1360e4-4324-4980-9d8d-8dde6499ba3a",
+      "kwargs": {
+        "column": "Year"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "de019a7f-d3e2-4bee-abac-42827074370b",
+      "kwargs": {
+        "column": "Is_Weekend"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "3c7a329d-0fa3-47d5-bca4-f9c4b39c693c",
+      "kwargs": {
+        "column": "Daily_Sales"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "bc417249-788a-4bba-9f09-80428f55670b",
+      "kwargs": {
+        "column": "Order ID",
+        "type_list": [
+          "str"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "6c39fca0-e948-4fe2-bd20-20ed9e30c95b",
+      "kwargs": {
+        "column": "Product",
+        "type_list": [
+          "str"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "47e38812-000d-4fe3-b981-c7f3647abdb4",
+      "kwargs": {
+        "column": "Quantity Ordered",
+        "type_list": [
+          "int64",
+          "int32",
+          "int"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "3d5ca7bb-58c9-4ba4-8f94-a991f523ef9d",
+      "kwargs": {
+        "column": "Price Each",
+        "type_list": [
+          "float64",
+          "float32",
+          "float",
+          "int64",
+          "int"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "4d575e98-87ac-4c0d-a9ad-90e83db3c926",
+      "kwargs": {
+        "column": "Order Date",
+        "type_list": [
+          "datetime64[ns]"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "a9b42d38-3e15-415c-8f45-cdaa5b814702",
+      "kwargs": {
+        "column": "Purchase Address",
+        "type_list": [
+          "str"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "d15bb80c-635f-4663-91cc-80b47ff5c21e",
+      "kwargs": {
+        "column": "Revenue",
+        "type_list": [
+          "float64",
+          "float32",
+          "float",
+          "int64",
+          "int"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "1d3190c2-d24d-453f-abec-985f0c0a2637",
+      "kwargs": {
+        "column": "City",
+        "type_list": [
+          "str"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "8f887265-a811-410b-bd54-b5cad03db32d",
+      "kwargs": {
+        "column": "State",
+        "type_list": [
+          "str"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "c4562ce1-847a-4784-9817-815ae42ba94f",
+      "kwargs": {
+        "column": "Hour",
+        "type_list": [
+          "int64",
+          "int32",
+          "int"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "aea89c90-f12e-4f17-8682-9986dee8e67f",
+      "kwargs": {
+        "column": "Day",
+        "type_list": [
+          "int64",
+          "int32",
+          "int"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "39dce910-5360-4dd1-8641-b3d044853325",
+      "kwargs": {
+        "column": "Weekday",
+        "type_list": [
+          "str"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "27d32412-3089-4358-ad6b-29f4502b5599",
+      "kwargs": {
+        "column": "Month",
+        "type_list": [
+          "int64",
+          "int32",
+          "int"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "f3146573-a722-4808-80dc-62e7ce325f4e",
+      "kwargs": {
+        "column": "Year",
+        "type_list": [
+          "int64",
+          "int32",
+          "int"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "3bd18573-47e2-449c-9e00-80574d88a0c9",
+      "kwargs": {
+        "column": "Is_Weekend",
+        "type_list": [
+          "bool"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "e89d9a1f-5753-44fc-a231-c4eba1ef9e1e",
+      "kwargs": {
+        "column": "Daily_Sales",
+        "type_list": [
+          "float64",
+          "float32",
+          "float",
+          "int64",
+          "int"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_type_list"
+    },
+    {
+      "id": "4f0dedb4-eb46-4bc3-9e59-233070627237",
+      "kwargs": {
+        "column": "Order ID"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_unique"
+    },
+    {
+      "id": "c9279e37-2a0b-42a7-827b-f339046c55e2",
+      "kwargs": {
+        "column": "Quantity Ordered",
+        "min_value": 1.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "bd81bc53-6665-4f21-ae8d-a0cd79701435",
+      "kwargs": {
+        "column": "Price Each",
+        "min_value": 0.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "c8a0989f-116d-423d-968e-cbd7db5b6d0f",
+      "kwargs": {
+        "column": "Revenue",
+        "min_value": 0.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "7e4294a0-996a-402a-a2c5-6c0b981a1e93",
+      "kwargs": {
+        "column": "Daily_Sales",
+        "min_value": 0.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "53ee71c5-51ab-4d14-a328-6701ee0da076",
+      "kwargs": {
+        "column": "Hour",
+        "max_value": 23.0,
+        "min_value": 0.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "3e64ec9c-0bda-48e9-a8df-1fb26b340d08",
+      "kwargs": {
+        "column": "Day",
+        "max_value": 31.0,
+        "min_value": 1.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "28a4425f-b643-43f1-9aba-1417366f7336",
+      "kwargs": {
+        "column": "Month",
+        "max_value": 12.0,
+        "min_value": 1.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "a2209507-1403-4cf2-9908-deedebb6ceb5",
+      "kwargs": {
+        "column": "Product",
+        "value_set": [
+          "20in Monitor",
+          "27in 4K Gaming Monitor",
+          "27in FHD Monitor",
+          "34in Ultrawide Monitor",
+          "AA Batteries (4-pack)",
+          "AAA Batteries (4-pack)",
+          "Apple Airpods Headphones",
+          "Bose SoundSport Headphones",
+          "Flatscreen TV",
+          "Google Phone",
+          "LG Dryer",
+          "LG Washing Machine",
+          "Lightning Charging Cable",
+          "Macbook Pro Laptop",
+          "ThinkPad Laptop",
+          "USB-C Charging Cable",
+          "Vareebadd Phone",
+          "Wired Headphones",
+          "iPhone"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_set"
+    },
+    {
+      "id": "a83e86c2-a95c-4826-94df-541c40e74b86",
+      "kwargs": {
+        "column": "City",
+        "value_set": [
+          "Atlanta",
+          "Austin",
+          "Boston",
+          "Dallas",
+          "Los Angeles",
+          "New York City",
+          "Portland",
+          "San Francisco",
+          "Seattle"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_set"
+    },
+    {
+      "id": "30777606-791a-4e2f-b37a-8cfd66e8ae19",
+      "kwargs": {
+        "column": "State",
+        "value_set": [
+          "CA",
+          "GA",
+          "MA",
+          "ME",
+          "NY",
+          "OR",
+          "TX",
+          "WA"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_set"
+    },
+    {
+      "id": "dc61a66b-bbe7-4f2b-bcdb-3638afe78583",
+      "kwargs": {
+        "column": "Weekday",
+        "value_set": [
+          "Friday",
+          "Monday",
+          "Saturday",
+          "Sunday",
+          "Thursday",
+          "Tuesday",
+          "Wednesday"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_set"
+    }
+  ],
+  "id": "d009f7b8-cdf2-4b1a-9004-96ae50a409ac",
+  "meta": {
+    "great_expectations_version": "1.23.2"
+  },
+  "name": "sales_contract",
+  "notes": null
+}
