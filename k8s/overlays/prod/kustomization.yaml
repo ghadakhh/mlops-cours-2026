@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sales
+resources:
+  - ../../base
+images:
+  - name: sales-forecasting-api
+    newName: localhost:5001/sales-forecasting-api
+    newTag: "2.0.0"
+patches:
+  - path: canary.yaml

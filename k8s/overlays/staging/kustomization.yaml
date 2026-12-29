@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sales-staging
+resources:
+  - ../../base
+images:
+  - name: sales-forecasting-api
+    newName: ghcr.io/ghadakhh/mlops-cours-2026/sales-forecasting-api
+    newTag: "0.0.0"
+patches:
+  - target:
+      kind: InferenceService
+      name: sales-model
+    patch: |-
+      - op: replace
+        path: /spec/predictor/minReplicas
+        value: 0
+      - op: replace
+        path: /spec/predictor/maxReplicas
+        value: 1
