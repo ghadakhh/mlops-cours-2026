@@ -1,0 +1,204 @@
+"""FastAPI de prédiction des ventes avec ONNX Runtime."""
+
+import json
+import math
+import os
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import onnxruntime as ort
+import yaml
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt, Field, create_model
+
+
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
+
+ROOT = Path(__file__).resolve().parents[2]
+
+CONFIG_PATH = Path(os.getenv("DATASET_CONFIG", ROOT / "sales_dataset.yaml"))
+MODEL_PATH = Path(
+    os.getenv("MODEL_PATH", ROOT / "packaging/model/model.onnx")
+)
+METADATA_PATH = MODEL_PATH.with_name("metadata.json")
+
+MAX_BATCH = int(os.getenv("MAX_BATCH", "1000"))
+
+with CONFIG_PATH.open(encoding="utf-8") as f:
+    config = yaml.safe_load(f)
+
+DATASET_NAME = config["name"]
+TARGET = config["target"]["column"]
+FEATURES = config["model"]["features"]
+
+if not MODEL_PATH.exists():
+    raise FileNotFoundError(f"ONNX model not found: {MODEL_PATH}")
+
+if not METADATA_PATH.exists():
+    raise FileNotFoundError(f"Metadata not found: {METADATA_PATH}")
+
+metadata: dict[str, Any] = json.loads(
+    METADATA_PATH.read_text(encoding="utf-8")
+)
+
+if FEATURES != metadata["features"]:
+    raise ValueError("Dataset features do not match ONNX metadata.")
+
+if metadata["problem_type"] != "regression":
+    raise ValueError("This API requires a regression model.")
+
+session = ort.InferenceSession(
+    str(MODEL_PATH),
+    providers=["CPUExecutionProvider"],
+)
+
+INPUT_NAME = metadata["input_name"]
+OUTPUT_NAME = metadata["output_name"]
+
+MODEL_NAME = metadata["model_name"]
+MODEL_VERSION = str(metadata["model_version"])
+
+
+# --------------------------------------------------
+# DYNAMIC INPUT SCHEMA
+# --------------------------------------------------
+
+Numeric = StrictInt | StrictFloat
+
+Instance = create_model(
+    "Instance",
+    __config__=ConfigDict(extra="forbid"),
+    **{
+        feature: (Numeric, ...)
+        for feature in FEATURES
+    },
+)
+
+
+class PredictRequest(BaseModel):
+    instances: list[Instance] = Field(
+        ...,
+        min_length=1,
+        max_length=MAX_BATCH,
+    )
+
+
+class Prediction(BaseModel):
+    predicted_sales: float
+
+
+class PredictResponse(BaseModel):
+    model_name: str
+    model_version: str
+    target: str
+    predictions: list[Prediction]
+
+
+# --------------------------------------------------
+# FASTAPI APPLICATION
+# --------------------------------------------------
+
+app = FastAPI(
+    title=f"Sales Forecasting API — {DATASET_NAME}",
+    description="Sales prediction API powered by ONNX Runtime.",
+    version="1.0.0",
+)
+
+
+# --------------------------------------------------
+# ONNX INFERENCE
+# --------------------------------------------------
+
+def score(rows: list[dict[str, Any]]) -> np.ndarray:
+    """Predict Daily_Sales for one or multiple observations."""
+
+    values = []
+
+    for row in rows:
+        observation = []
+
+        for feature in FEATURES:
+            value = row[feature]
+
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"Invalid numeric value for {feature}.")
+
+            if not math.isfinite(float(value)):
+                raise ValueError(f"Non-finite value for {feature}.")
+
+            observation.append(float(value))
+
+        values.append(observation)
+
+    X = np.asarray(values, dtype=np.float32)
+
+    predictions = session.run(
+        [OUTPUT_NAME],
+        {INPUT_NAME: X},
+    )[0]
+
+    predictions = np.asarray(predictions).reshape(-1)
+
+    if len(predictions) != len(rows):
+        raise RuntimeError("Prediction count mismatch.")
+
+    if not np.isfinite(predictions).all():
+        raise RuntimeError("Model produced non-finite predictions.")
+
+    return predictions
+
+
+# --------------------------------------------------
+# ENDPOINTS
+# --------------------------------------------------
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "model_loaded": True,
+    }
+
+
+@app.get("/metadata")
+def get_metadata():
+    return {
+        "dataset": DATASET_NAME,
+        "target": TARGET,
+        "problem_type": "regression",
+        "features": FEATURES,
+        "model": metadata,
+    }
+
+
+@app.post("/predict", response_model=PredictResponse)
+def predict(request: PredictRequest):
+    rows = [instance.model_dump() for instance in request.instances]
+
+    try:
+        predictions = score(rows)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="ONNX inference failed.",
+        ) from exc
+
+    return PredictResponse(
+        model_name=MODEL_NAME,
+        model_version=MODEL_VERSION,
+        target=TARGET,
+        predictions=[
+            Prediction(predicted_sales=float(value))
+            for value in predictions
+        ],
+    )
+
+
+print(f"Sales Forecasting API loaded: {MODEL_NAME} v{MODEL_VERSION}")
+print(f"Target: {TARGET}")
+print(f"Features: {len(FEATURES)}")

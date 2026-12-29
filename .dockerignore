@@ -1,0 +1,21 @@
+# Tout exclure par défaut
+**
+
+# Configuration du dataset
+!sales_dataset.yaml
+
+# Dossier packaging
+!packaging/
+
+# Application FastAPI
+!packaging/app/
+!packaging/app/serve.py
+!packaging/app/__init__.py
+
+# Modèle ONNX et métadonnées
+!packaging/model/
+!packaging/model/model.onnx
+!packaging/model/metadata.json
+
+# Dépendances optimisées
+!packaging/requirements-optimized.txt

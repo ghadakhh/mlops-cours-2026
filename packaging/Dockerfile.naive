@@ -1,0 +1,17 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+COPY packaging/requirements-naive.txt /tmp/requirements.txt
+
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+# Copie volontairement large du projet pour établir une image de référence
+COPY . .
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.serve:app", "--app-dir", "packaging", "--host", "0.0.0.0", "--port", "8000"]

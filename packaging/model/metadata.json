@@ -1,0 +1,38 @@
+{
+    "dataset": "sales-forecasting-synthetic",
+    "model_name": "sales-forecasting-model",
+    "model_alias": "champion",
+    "model_version": "5",
+    "run_id": "7c7922f5e8464077b1057780082a042e",
+    "estimator": "GradientBoostingRegressor",
+    "problem_type": "regression",
+    "target": "Daily_Sales",
+    "features": [
+        "Year",
+        "Month",
+        "Day",
+        "Weekday",
+        "DayOfYear",
+        "Is_Weekend",
+        "Trend"
+    ],
+    "input_name": "features",
+    "output_name": "variable",
+    "input_dtype": "float32",
+    "output_dtype": "float32",
+    "onnx_opset": 17,
+    "onnx_sha256": "47d31ba0c4e360d85384e35e19026e2fdd887733c91d647963d8f59794529d44",
+    "validation": {
+        "rows": 365,
+        "max_absolute_difference": 0.004461602613446303,
+        "mean_absolute_difference": 0.0015484192178780787,
+        "tolerance": 0.01,
+        "passed": true
+    },
+    "training_metrics": {
+        "MAE": 5394.893993282042,
+        "RMSE": 6758.956782278736,
+        "R2": 0.486291117181902
+    },
+    "exported_at": "2026-12-25T00:41:05+00:00"
+}
