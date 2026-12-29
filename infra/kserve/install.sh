@@ -5,7 +5,6 @@
 #
 #   make kserve                      # installation standard
 #   KSERVE_WITH_KEDA=1 make kserve   # + KEDA (autoscaling événementiel, « Pour aller plus loin »)
-#   KSERVE_LIGHT=0 make kserve       # garder les contrôleurs LLMInferenceService et
 #                                    # LocalModel de KServe (inutiles dans ce cours)
 #
 # Installe DANS le cluster existant « mlops-lab » (Lab 0) : on ne recrée jamais le
@@ -84,7 +83,7 @@ k -n cert-manager wait --for=condition=Available deploy --all --timeout=300s
 
 # --- 3. KServe ------------------------------------------------------------------
 log "KServe ${KSERVE_VERSION}"
-# kserve.yaml (CRD + contrôleurs) ne contient plus le namespace depuis la v0.21
+# Le CRD InferenceService est volumineux : appliquer en server-side.
 k create namespace kserve --dry-run=client -o yaml | k apply -f -
 # --server-side : le CRD InferenceService dépasse la limite de taille de l'annotation
 # last-applied-configuration de 'kubectl apply' classique.
@@ -98,18 +97,7 @@ k -n kserve rollout restart deploy/kserve-controller-manager
 k -n kserve rollout status deploy/kserve-controller-manager --timeout=300s
 
 log "Runtimes de modèles (ClusterServingRuntimes : sklearn, triton, ...)"
-# Le fichier contient aussi des LLMInferenceServiceConfig, validés par le webhook du
-# contrôleur llmisvc : il doit tourner pendant l'apply (relance après KSERVE_LIGHT=1).
-k -n kserve scale deploy/llmisvc-controller-manager --replicas=1
-k -n kserve rollout status deploy/llmisvc-controller-manager --timeout=300s
 retry 6 k apply --server-side --force-conflicts -f "${KSERVE_URL}/kserve-cluster-resources.yaml"
-
-if [ "${KSERVE_LIGHT:-1}" = "1" ]; then
-  # Contrôleurs des LLMInferenceService et du cache LocalModel : non utilisés dans
-  # le cours, on rend leur mémoire au poste (KSERVE_LIGHT=0 pour les garder).
-  k -n kserve scale deploy/llmisvc-controller-manager \
-    deploy/kserve-localmodel-controller-manager --replicas=0
-fi
 
 # --- 4. metrics-server (kubectl top, HPA sur le CPU) ----------------------------
 log "metrics-server ${METRICS_SERVER_VERSION}"

@@ -60,6 +60,7 @@ OUTPUT_NAME = metadata["output_name"]
 
 MODEL_NAME = metadata["model_name"]
 MODEL_VERSION = str(metadata["model_version"])
+API_VERSION = os.getenv("APP_VERSION", "1.0.0")
 
 
 # --------------------------------------------------
@@ -166,12 +167,19 @@ def health():
 @app.get("/metadata")
 def get_metadata():
     return {
+        "api_version": API_VERSION,
         "dataset": DATASET_NAME,
         "target": TARGET,
         "problem_type": "regression",
         "features": FEATURES,
         "model": metadata,
     }
+
+
+
+@app.get("/version")
+def version():
+    return {"version": API_VERSION, "model_version": MODEL_VERSION}
 
 
 @app.post("/predict", response_model=PredictResponse)
