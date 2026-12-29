@@ -1,0 +1,17 @@
+service: "service:SalesForecastingBento"
+
+labels:
+  project: sales-forecasting
+  owner: mlops-course
+
+include:
+  - "service.py"
+
+python:
+  packages:
+    - scikit-learn==1.10.0
+    - pandas==2.3.3
+    - numpy==2.5.5
+
+docker:
+  python_version: "3.12"

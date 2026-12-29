@@ -1,0 +1,51 @@
+# ==========================================
+# STAGE 1 : BUILDER
+# ==========================================
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+COPY packaging/requirements-optimized.txt .
+
+RUN pip install --no-cache-dir \
+    --prefix=/install \
+    -r requirements-optimized.txt
+
+
+# ==========================================
+# STAGE 2 : RUNTIME
+# ==========================================
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Création d'un utilisateur non-root
+RUN groupadd --system --gid 10001 appgroup \
+    && useradd --system \
+       --uid 10001 \
+       --gid appgroup \
+       --no-create-home \
+       --shell /usr/sbin/nologin \
+       appuser
+
+# Récupération des dépendances depuis le builder
+COPY --from=builder /install/ /usr/local/
+
+# Copie uniquement des fichiers indispensables
+COPY --chown=10001:10001 sales_dataset.yaml ./sales_dataset.yaml
+COPY --chown=10001:10001 packaging/app/ ./packaging/app/
+COPY --chown=10001:10001 packaging/model/ ./packaging/model/
+
+# Utilisateur non privilégié
+USER 10001:10001
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"
+
+CMD ["uvicorn", "app.serve:app", "--app-dir", "packaging", "--host", "0.0.0.0", "--port", "8000"]
