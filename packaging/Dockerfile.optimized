@@ -17,8 +17,13 @@ RUN pip install --no-cache-dir \
 # ==========================================
 FROM python:3.12-slim AS runtime
 ARG VERSION=1.0.0
+ARG MODEL_VERSION=unknown
 
 ENV APP_VERSION=${VERSION}
+
+LABEL org.opencontainers.image.title="sales-forecasting-api" \
+      org.opencontainers.image.version="${VERSION}" \
+      mlflow.model_version="${MODEL_VERSION}"
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV PIP_NO_CACHE_DIR=1
