@@ -6,7 +6,7 @@ resources:
 images:
   - name: sales-forecasting-api
     newName: ghcr.io/ghadakhh/mlops-cours-2026/sales-forecasting-api
-    newTag: "2.1.2"
+    newTag: "2.1.5"
 patches:
   - target:
       kind: InferenceService
