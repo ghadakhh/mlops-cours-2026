@@ -135,19 +135,29 @@ et Canary, a été fusionnée dans `main`.
 
 ## 7. Rollback et limites
 
-Le mécanisme de rollback doit permettre de revenir à une révision
-précédente en cas de dégradation observée après une promotion.
+Le scénario de rollback a été testé à travers GitOps et Argo CD.
 
-La promotion à 100 % a été vérifiée. En revanche, une exécution
-effective du scénario de rollback n'est pas documentée dans les
-preuves disponibles au moment de la rédaction.
+Après la promotion de la nouvelle révision `sales-model-predictor-00004`
+à 100 %, la configuration Canary a été modifiée à 0 % dans
+`k8s/overlays/prod/canary.yaml`, puis commitée et poussée
+dans Git sous le commit `0e055d5`.
 
-Cette étape reste donc à tester et à valider avant de considérer
-le scénario complet de rollback comme opérationnel.
+Après synchronisation par Argo CD, KServe et Knative ont confirmé
+le routage de 100 % du trafic vers la révision précédente
+`sales-model-predictor-00003`.
 
-Une autre limite est que les révisions Canary observées utilisent
-la même image applicative `2.0.0`. Le routage progressif a été validé,
-mais une comparaison de deux versions applicatives distinctes
+La configuration a ensuite été restaurée à 100 % avec le commit
+`cc08921`. Après réconciliation, le trafic de production est revenu
+à 100 % vers `sales-model-predictor-00004`.
+
+L'état final a été vérifié : l'application Argo CD `sales-prod`
+est `Synced` et `Healthy`, l'InferenceService KServe est `Ready`
+et le pod de la révision `00004` est `2/2 Running`.
+
+Une limite demeure : les révisions Canary observées utilisent
+la même image applicative `2.0.0`. Le routage progressif,
+le rollback et la restauration ont donc été validés, mais
+la comparaison de deux versions applicatives distinctes
 nécessiterait de déployer une image différente.
 
 ## 8. Conclusion
@@ -156,8 +166,10 @@ Le Lab 6 a permis de mettre en place un pipeline de Continuous Training
 avec Kubeflow Pipelines, d'enregistrer un modèle candidat dans MLflow
 et de déployer progressivement une nouvelle révision avec KServe.
 
-La synchronisation GitOps avec Argo CD et la promotion Canary à 100 %
-ont été vérifiées.
+La synchronisation GitOps avec Argo CD, la promotion Canary à 100 %,
+le rollback vers la révision précédente et la restauration de la
+nouvelle révision ont été testés et vérifiés.
 
-Le scénario de rollback reste à valider expérimentalement afin
-de compléter la démonstration de résilience du déploiement.
+Le déploiement final est synchronisé et sain : Argo CD indique
+`Synced / Healthy`, KServe indique `Ready` et 100 % du trafic
+est dirigé vers `sales-model-predictor-00004`.
