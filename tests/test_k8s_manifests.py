@@ -42,7 +42,7 @@ def test_production_canary_configuration():
 
     assert canary["kind"] == "InferenceService"
     assert canary["metadata"]["name"] == "sales-model"
-    assert canary["spec"]["predictor"]["canaryTrafficPercent"] == 100
+    assert canary["spec"]["predictor"]["canaryTrafficPercent"] == 10
 
 
 def test_argocd_applications_use_real_repository():
