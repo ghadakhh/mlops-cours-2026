@@ -4,4 +4,4 @@ metadata:
   name: sales-model
 spec:
   predictor:
-    canaryTrafficPercent: 100
+    canaryTrafficPercent: 10
