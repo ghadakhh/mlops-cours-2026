@@ -22,9 +22,12 @@ def test_staging_overlay_configuration():
     overlay = read_yaml(K8S / "overlays" / "staging" / "kustomization.yaml")
 
     assert overlay["namespace"] == "sales-staging"
+    assert overlay["images"][0]["name"] == "sales-forecasting-api"
+    assert overlay["images"][0]["newName"] == "localhost:5001/sales-forecasting-api"
+    assert overlay["images"][0]["newTag"] == "2.2-local"
+
     assert overlay["patches"][0]["target"]["name"] == "sales-model"
     patch = overlay["patches"][0]["patch"]
-    assert "localhost:5001/sales-forecasting-api:2.2-local" in patch
     assert "/spec/predictor/minReplicas" in patch
     assert "/spec/predictor/maxReplicas" in patch
 
