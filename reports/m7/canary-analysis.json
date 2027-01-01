@@ -1,0 +1,9 @@
+{
+  "timestamp": "2027-01-01T18:35:09.799350+00:00",
+  "namespace": "sales",
+  "window": "5m",
+  "decision": "WAIT",
+  "message": "Deux r\u00e9visions actives et observables sont n\u00e9cessaires pour comparer stable et canary.",
+  "stats": {},
+  "production_modified": false
+}

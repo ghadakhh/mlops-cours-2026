@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -10,8 +11,8 @@ import numpy as np
 import onnxruntime as ort
 import yaml
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt, Field, create_model
-
+from prometheus_client import Counter, Gauge, Histogram, make_asgi_app
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, create_model
 
 # --------------------------------------------------
 # CONFIGURATION
@@ -20,9 +21,7 @@ from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt, Field, creat
 ROOT = Path(__file__).resolve().parents[2]
 
 CONFIG_PATH = Path(os.getenv("DATASET_CONFIG", ROOT / "sales_dataset.yaml"))
-MODEL_PATH = Path(
-    os.getenv("MODEL_PATH", ROOT / "packaging/model/model.onnx")
-)
+MODEL_PATH = Path(os.getenv("MODEL_PATH", ROOT / "packaging/model/model.onnx"))
 METADATA_PATH = MODEL_PATH.with_name("metadata.json")
 
 MAX_BATCH = int(os.getenv("MAX_BATCH", "1000"))
@@ -40,11 +39,9 @@ if not MODEL_PATH.exists():
 if not METADATA_PATH.exists():
     raise FileNotFoundError(f"Metadata not found: {METADATA_PATH}")
 
-metadata: dict[str, Any] = json.loads(
-    METADATA_PATH.read_text(encoding="utf-8")
-)
+metadata: dict[str, Any] = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
 
-if FEATURES != metadata["features"]:
+if metadata["features"] != FEATURES:
     raise ValueError("Dataset features do not match ONNX metadata.")
 
 if metadata["problem_type"] != "regression":
@@ -72,10 +69,7 @@ Numeric = StrictInt | StrictFloat
 Instance = create_model(
     "Instance",
     __config__=ConfigDict(extra="forbid"),
-    **{
-        feature: (Numeric, ...)
-        for feature in FEATURES
-    },
+    **{feature: (Numeric, ...) for feature in FEATURES},
 )
 
 
@@ -108,10 +102,39 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# --------------------------------------------------
+# PROMETHEUS METRICS
+# --------------------------------------------------
+
+PREDICTIONS_TOTAL = Counter(
+    "ml_predictions_total",
+    "Total number of successful sales predictions.",
+    ["model_name", "model_version"],
+)
+INFERENCE_LATENCY = Histogram(
+    "ml_inference_latency_seconds",
+    "ONNX inference duration in seconds.",
+    ["model_name", "model_version"],
+)
+PREDICTION_SALES = Histogram(
+    "ml_prediction_sales",
+    "Distribution of predicted sales values.",
+    ["model_name", "model_version"],
+)
+MODEL_INFO = Gauge(
+    "ml_model_info",
+    "Information about the loaded sales forecasting model.",
+    ["model_name", "model_version", "target"],
+)
+MODEL_INFO.labels(MODEL_NAME, MODEL_VERSION, TARGET).set(1)
+
+app.mount("/metrics", make_asgi_app())
+
 
 # --------------------------------------------------
 # ONNX INFERENCE
 # --------------------------------------------------
+
 
 def score(rows: list[dict[str, Any]]) -> np.ndarray:
     """Predict Daily_Sales for one or multiple observations."""
@@ -156,6 +179,7 @@ def score(rows: list[dict[str, Any]]) -> np.ndarray:
 # ENDPOINTS
 # --------------------------------------------------
 
+
 @app.get("/health")
 def health():
     return {
@@ -176,7 +200,6 @@ def get_metadata():
     }
 
 
-
 @app.get("/version")
 def version():
     return {"version": API_VERSION, "model_version": MODEL_VERSION}
@@ -186,8 +209,16 @@ def version():
 def predict(request: PredictRequest):
     rows = [instance.model_dump() for instance in request.instances]
 
+    start_time = time.perf_counter()
+
     try:
         predictions = score(rows)
+        INFERENCE_LATENCY.labels(MODEL_NAME, MODEL_VERSION).observe(
+            time.perf_counter() - start_time
+        )
+        PREDICTIONS_TOTAL.labels(MODEL_NAME, MODEL_VERSION).inc(len(predictions))
+        for value in predictions:
+            PREDICTION_SALES.labels(MODEL_NAME, MODEL_VERSION).observe(float(value))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
@@ -200,10 +231,7 @@ def predict(request: PredictRequest):
         model_name=MODEL_NAME,
         model_version=MODEL_VERSION,
         target=TARGET,
-        predictions=[
-            Prediction(predicted_sales=float(value))
-            for value in predictions
-        ],
+        predictions=[Prediction(predicted_sales=float(value)) for value in predictions],
     )
 
 

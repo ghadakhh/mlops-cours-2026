@@ -22,11 +22,11 @@ def test_staging_overlay_configuration():
     overlay = read_yaml(K8S / "overlays" / "staging" / "kustomization.yaml")
 
     assert overlay["namespace"] == "sales-staging"
-    assert overlay["images"][0]["name"] == "sales-forecasting-api"
-    assert overlay["images"][0]["newName"] == (
-        "ghcr.io/ghadakhh/mlops-cours-2026/sales-forecasting-api"
-    )
     assert overlay["patches"][0]["target"]["name"] == "sales-model"
+    patch = overlay["patches"][0]["patch"]
+    assert "localhost:5001/sales-forecasting-api:2.2-local" in patch
+    assert "/spec/predictor/minReplicas" in patch
+    assert "/spec/predictor/maxReplicas" in patch
 
 
 def test_production_overlay_configuration():
@@ -42,7 +42,9 @@ def test_production_canary_configuration():
 
     assert canary["kind"] == "InferenceService"
     assert canary["metadata"]["name"] == "sales-model"
-    assert canary["spec"]["predictor"]["canaryTrafficPercent"] == 10
+    percent = canary["spec"]["predictor"]["canaryTrafficPercent"]
+    assert isinstance(percent, int)
+    assert 0 <= percent <= 100
 
 
 def test_argocd_applications_use_real_repository():

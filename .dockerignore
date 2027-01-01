@@ -19,3 +19,17 @@
 
 # Dépendances optimisées
 !packaging/requirements-optimized.txt
+
+# Keep datasets required by the Sales drift monitoring image
+!data/
+!data/processed/
+!data/processed/X_train.parquet
+!data/processed/X_test.parquet
+
+# Sales drift monitoring image
+!monitoring/
+!monitoring/**
+!data/
+!data/processed/
+!data/processed/X_train.parquet
+!data/processed/X_test.parquet

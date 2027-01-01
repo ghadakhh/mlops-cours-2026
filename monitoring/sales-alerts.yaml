@@ -1,0 +1,37 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sales-mlops-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prom-stack
+spec:
+  groups:
+    - name: sales-mlops
+      rules:
+        - alert: SalesDataDriftDetected
+          expr: sales_data_drift_detected == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Sales data drift detected"
+            description: "Evidently detected drift in the sales dataset."
+
+        - alert: SalesHighInferenceLatency
+          expr: histogram_quantile(0.95, sum by (le) (rate(ml_inference_latency_seconds_bucket[5m]))) > 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High sales inference latency"
+            description: "P95 inference latency is above one second."
+
+        - alert: SalesPredictionAPIUnavailable
+          expr: up{namespace="sales-staging"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Sales prediction API unavailable"
+            description: "Prometheus cannot scrape the sales staging API."

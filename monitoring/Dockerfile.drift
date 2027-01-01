@@ -1,0 +1,15 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir \
+    evidently==0.7.23 \
+    pandas==2.3.3 \
+    pyarrow \
+    prometheus-client
+
+COPY monitoring/ /app/monitoring/
+COPY data/processed/X_train.parquet /app/data/processed/X_train.parquet
+COPY data/processed/X_test.parquet /app/data/processed/X_test.parquet
+
+CMD ["python", "/app/monitoring/drift_exporter.py"]
