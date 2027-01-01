@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: sales-model
+  namespace: sales-staging
+  labels:
+    release: kube-prom-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - sales-staging
+  selector:
+    matchLabels:
+      serving.kserve.io/inferenceservice: sales-model
+  podMetricsEndpoints:
+    - targetPort: 8000
+      path: /metrics/
+      interval: 15s
+      scrapeTimeout: 10s
