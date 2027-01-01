@@ -8,8 +8,8 @@ resources:
 
 images:
   - name: sales-forecasting-api
-    newName: localhost:5001/sales-forecasting-api
-    newTag: "2.2-local"
+    newName: ghcr.io/ghadakhh/mlops-cours-2026/sales-forecasting-api
+    newTag: "2.1.8"
 
 patches:
   - target:
